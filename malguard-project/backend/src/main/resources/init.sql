@@ -1,0 +1,8 @@
+-- -- MalGuard 초기 DB 스키마
+-- -- JPA ddl-auto: update가 테이블을 생성하지만 인덱스와 초기 데이터는 여기서 관리
+--
+-- -- 인덱스 (JPA가 테이블 생성 후 적용)
+-- CREATE INDEX IF NOT EXISTS idx_sample_sha256 ON sample(sha256);
+-- CREATE INDEX IF NOT EXISTS idx_analysis_sample_id ON analysis(sample_id);
+-- CREATE INDEX IF NOT EXISTS idx_behavior_log_analysis_id ON behavior_log(analysis_id);
+-- CREATE INDEX IF NOT EXISTS idx_network_log_analysis_id ON network_log(analysis_id);
