@@ -1,0 +1,38 @@
+# Java / Gradle
+backend/.gradle/
+backend/build/
+backend/out/
+*.class
+*.jar
+
+# Python
+analysis-server/__pycache__/
+analysis-server/**/__pycache__/
+analysis-server/*.pyc
+analysis-server/.venv/
+analysis-server/venv/
+
+# Node / React
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# 업로드 파일 (분석 대상 - Git에 포함하지 않음)
+uploads/
+
+# 환경변수
+.env
+.env.local
+.env.*.local
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker 볼륨
+postgres_data/

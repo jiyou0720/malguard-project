@@ -1,0 +1,92 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: malguard-db
+    environment:
+      POSTGRES_DB: malguard
+      POSTGRES_USER: malguard
+      POSTGRES_PASSWORD: malguard1234
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/src/main/resources/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U malguard"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: malguard-backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/malguard
+      SPRING_DATASOURCE_USERNAME: malguard
+      SPRING_DATASOURCE_PASSWORD: malguard1234
+      PYTHON_ANALYSIS_URL: http://analysis-server:5000
+      JWT_SECRET: malguard-super-secret-key-change-in-production
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./uploads:/app/uploads
+
+  analysis-server:
+    build:
+      context: ./analysis-server
+      dockerfile: Dockerfile
+    container_name: malguard-analysis
+    environment:
+      POSTGRES_URL: postgresql://malguard:malguard1234@postgres:5432/malguard
+      UPLOAD_DIR: /app/uploads
+      SPRING_CALLBACK_URL: http://backend:8080/internal/analysis/callback
+      # 'simulate' = 시뮬레이션 모드 (기본)
+      # 'docker'   = 실제 Docker Sandbox 실행 (Docker 소켓 마운트 필요)
+      SANDBOX_MODE: simulate
+      SANDBOX_IMAGE: malguard-sandbox:latest
+      SANDBOX_TIMEOUT: "30"
+      SANDBOX_NETWORK: malguard-sandbox-net
+      # Claude API 키 (14주차 AI 요약용 - 실제 키로 교체)
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      VIRUSTOTAL_API_KEY: ${VIRUSTOTAL_API_KEY:-}
+    ports:
+      - "5000:5000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./uploads:/app/uploads
+      - /var/run/docker.sock:/var/run/docker.sock
+    privileged: true
+
+  # Sandbox 이미지 사전 빌드용 (실제 실행 X)
+  sandbox-builder:
+    build:
+      context: ./docker/sandbox
+      dockerfile: Dockerfile
+    image: malguard-sandbox:latest
+    profiles:
+      - sandbox   # docker compose --profile sandbox up 으로만 빌드
+    entrypoint: ["echo", "Sandbox image built"]
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: malguard-frontend
+    environment:
+      VITE_API_URL: http://localhost:8080
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
